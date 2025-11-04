@@ -1,0 +1,24 @@
+# 概述：Ktor 配置文件（端口/主机）。可被 JVM 参数覆盖。
+ktor:
+  deployment:
+    port: 8080
+    host: 0.0.0.0
+  application:
+    modules: [ com.app.AppKt.module ]
+
+# Database 配置（示例）
+db:
+  host: localhost
+  port: 3306
+  database: sillytavern
+  user: root
+  password: "password"
+  # 可选：若提供完整 JDBC URL，可使用 jdbcUrl 代替上面的 host/port/database
+  # jdbcUrl: "jdbc:mysql://localhost:3306/sillytavern?useSSL=false&serverTimezone=UTC"
+
+# JWT 配置（示例）
+jwt:
+  secret: "replace_this_with_a_strong_secret"
+  issuer: "sillytavern"
+  expirySec: 3600
+

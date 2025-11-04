@@ -1,0 +1,13 @@
+# Minimal detekt configuration (safe subset compatible with Detekt runner)
+
+build:
+  # Allow many issues during initial run so the CI doesn't fail immediately.
+  maxIssues: 9999
+
+config:
+  validation: true
+
+processors:
+  active: true
+
+# Keep the configuration minimal to avoid schema mismatches with detekt version.

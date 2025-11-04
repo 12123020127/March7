@@ -1,0 +1,45 @@
+# moderation.yml - 示例审核管道配置
+# 说明：该文件演示如何以 YAML 列表定义审核引擎顺序。Pipeline 加载器会按顺序构建引擎并执行检查。
+# 注意：当使用 llm 类型时，运行时必须注入一个有效的 ModelClient/LLM 引擎实例；YAML 本身不包含凭证或模型密钥。
+
+engines:
+  - type: keyword
+    # path to a newline-separated keyword file packaged with the app or configurable path
+    keywords: "config/moderation/keywords.txt"
+
+  - type: simpleml
+    # threshold: score above which content is considered blocked by SimpleML engine
+    threshold: 0.7
+    # optional model identifier for the internal simpleml engine
+    model: "simple-unsafe-detector-v1"
+
+  - type: llm
+    # LLM entry is a placeholder: actual LLM client must be constructed and provided by application
+    # Use the runtime config flag to enable LLM at runtime (see README / application.conf)
+    model_hint: "gpt-like-moderation"
+    timeout_ms: 3000
+
+# Runtime toggle instructions:
+# - To enable LLM moderation at runtime, set the Ktor config property `moderation.llm.enabled=true`
+#   in application.conf, or set environment variable `MODERATION_USE_LLM=true`.
+# - If disabled or not injected, pipelines that reference `llm` should be constructed with a null/absent llm
+#   and the loader will either skip or require the caller to provide a replacement engine. This avoids
+#   hard-failing when secrets or network access are unavailable in prod.
+# moderation.yml - 列表按顺序执行，name 支持: keyword, simpleml, llm
+engines:
+  - name: keyword
+    enabled: true
+    config:
+      file: "config/keywords.txt"
+
+  - name: simpleml
+    enabled: true
+    config:
+      keywords: ["badword", "sensitive"]
+      threshold: 0.5
+
+  # llm 引擎示例（若启用，需要在应用中以代码方式将 ModelClient 注入到 LLMModerationEngine）
+  - name: llm
+    enabled: false
+    config:
+      promptTemplate: "Moderate: {text}"

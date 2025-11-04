@@ -1,0 +1,64 @@
+
+#!/usr/bin/env sh
+# Gradle wrapper shell script with auto-download of gradle-wrapper.jar when missing.
+# If curl or wget is available, it will fetch the wrapper jar from Maven Central.
+
+if [ -z "$JAVA_HOME" ]; then
+  echo "Warning: JAVA_HOME is not set. Make sure Java 21 is installed and JAVA_HOME points to it."
+fi
+
+DIRNAME="$(cd "$(dirname "$0")" && pwd)"
+
+# 如果仓库中存在明确的 jdk-21.0.8 目录，则强制使用它作为 JAVA_HOME（优先级最高）
+if [ -x "$DIRNAME/jdk-21.0.8/bin/java" ]; then
+  export _OLD_JAVA_HOME="$JAVA_HOME"
+  export JAVA_HOME="$DIRNAME/jdk-21.0.8"
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
+
+# 优先使用仓库内解压的本地 Gradle 分发（如 gradle-8.6）
+LOCAL_GRADLE="$DIRNAME/gradle-8.6/bin/gradle"
+if [ -x "$LOCAL_GRADLE" ]; then
+  # 如果项目内包含任意 jdk* 目录（例如 jdk21 或 jdk-21.08），优先用该 JDK 运行本地 gradle
+  JDK_CAND=""
+  for d in "$DIRNAME"/jdk* ; do
+    if [ -d "$d" ] && [ -x "$d/bin/java" ]; then
+      JDK_CAND="$d"
+      break
+    fi
+  done
+  if [ -n "$JDK_CAND" ]; then
+    export JAVA_HOME="$JDK_CAND"
+    exec "$JDK_CAND/bin/java" -jar "$LOCAL_GRADLE" "$@"
+  else
+    exec "$LOCAL_GRADLE" "$@"
+  fi
+fi
+
+CLASSPATH="$DIRNAME/gradle/wrapper/gradle-wrapper.jar"
+
+# If gradle-wrapper.jar not present, also accept gradle-wrapper-<version>.jar (e.g. gradle-wrapper-8.6.jar)
+if [ ! -f "$CLASSPATH" ]; then
+  if [ -f "$DIRNAME/gradle/wrapper/gradle-wrapper-8.6.jar" ]; then
+    CLASSPATH="$DIRNAME/gradle/wrapper/gradle-wrapper-8.6.jar"
+  fi
+
+  if [ ! -f "$CLASSPATH" ]; then
+  echo "gradle-wrapper.jar not found. Attempting to download gradle-wrapper-8.6.jar from Maven Central..."
+  mkdir -p "$(dirname "$CLASSPATH")"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fL -o "$CLASSPATH" "https://repo1.maven.org/maven2/org/gradle/gradle-wrapper/8.6/gradle-wrapper-8.6.jar" || {
+      echo "Failed to download gradle-wrapper.jar via curl"; exit 1
+    }
+  elif command -v wget >/dev/null 2>&1; then
+    wget -O "$CLASSPATH" "https://repo1.maven.org/maven2/org/gradle/gradle-wrapper/8.6/gradle-wrapper-8.6.jar" || {
+      echo "Failed to download gradle-wrapper.jar via wget"; exit 1
+    }
+  else
+    echo "No curl or wget available to download gradle-wrapper.jar. Please add gradle/wrapper/gradle-wrapper.jar manually.";
+    exit 1
+  fi
+  fi
+fi
+
+exec java -jar "$CLASSPATH" "$@"
